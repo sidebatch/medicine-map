@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f2e9">
+  <title>약 지도</title>
+  <meta name="description" content="집 안 약 보관 위치를 지도에서 찾는 앱">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #213d34; background: #e9e4d8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: start center; }
+    .phone { width: min(100%, 460px); min-height: 100dvh; background: #f7f2e9; display: flex; flex-direction: column; box-shadow: 0 16px 60px #34423920; }
+    header { padding: 18px 18px 6px; display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 24px; margin: 0; letter-spacing: -.04em; }
+    .plain { background: none; border: 0; color: #315543; font-weight: 700; padding: 10px; font-size: 15px; cursor: pointer; }
+    .sub { padding: 0 20px 10px; margin: 0; color: #65756c; font-size: 14px; }
+    #star-banner { margin: 0 16px 12px; border: 2px solid #e07840; border-radius: 16px; padding: 14px 16px; background: #fff4ec; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+    .star-label { color: #c25e1e; font-weight: 700; font-size: 14px; width: 100%; }
+    .star-name { font-size: 26px; color: #213d34; }
+    .star-where { font-size: 20px; font-weight: 700; color: #c25e1e; }
+    .star-go { margin-left: auto; border: 0; border-radius: 999px; background: #e07840; color: #fff; font-size: 16px; font-weight: 700; padding: 10px 18px; }
+    .star-hint { margin: 0; color: #6b7a72; font-size: 15px; }
+    .pin.star { width: 52px; height: 52px; font-size: 30px; background: #e07840; box-shadow: 0 0 0 6px rgba(224,120,64,.35); animation: starpulse 1.6s infinite; z-index: 3; }
+    @keyframes starpulse { 0%,100% { box-shadow: 0 0 0 4px rgba(224,120,64,.45);} 50% { box-shadow: 0 0 0 12px rgba(224,120,64,.12);} }
+    .map-wrap { margin: 0 12px; background: #fffaf2; border: 1px solid #ddd3c2; border-radius: 20px; position: relative; overflow: hidden; min-height: 300px; max-height: 52dvh; touch-action: none; }
+    .map-inner { position: relative; line-height: 0; transform-origin: center center; }
+    .map-inner img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+    .pins { position: absolute; inset: 0; line-height: normal; }
+    .pin { position: absolute; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%; background: #e86634; color: #fff; border: 3px solid #fff; box-shadow: 0 3px 12px #4c372e6a; font-size: 26px; line-height: 1; cursor: pointer; }
+    .pin .badge { position: absolute; top: -8px; right: -8px; min-width: 20px; height: 20px; border-radius: 10px; background: #254134; color: #fff; font-size: 12px; line-height: 20px; padding: 0 4px; }
+    .zoom-btn { position: absolute; right: 10px; bottom: 10px; z-index: 2; border-radius: 12px; background: #fffdfa; border: 1px solid #c9c1b3; padding: 8px 12px; color: #315543; font-weight: 700; cursor: pointer; }
+    .place-hint { margin: 8px 18px 0; color: #b3541e; font-weight: 700; font-size: 14px; }
+    .hint { color: #66776a; font-size: 13px; margin: 8px 18px 12px; }
+    .action { margin: 0 16px 14px; border: 0; border-radius: 16px; background: #305543; color: white; padding: 15px; font-weight: 700; font-size: 17px; cursor: pointer; }
+    .results { padding: 0 16px 20px; }
+    .result { display: block; background: #fffdfa; border: 1px solid #e0d9cd; border-radius: 13px; width: 100%; text-align: left; padding: 12px 14px; color: #213d34; margin: 7px 0; cursor: pointer; }
+    .result strong { display: block; font-size: 16px; }
+    .result span { color: #637269; font-size: 13px; }
+    .empty { color: #637269; padding: 10px 4px; }
+    .notice { font-size: 13px; line-height: 1.5; color: #66756b; padding: 0 20px 18px; margin: auto 0 0; }
+    #modal-backdrop { position: fixed; inset: 0; background: #18251ea8; display: grid; place-items: center; z-index: 10; }
+    #modal-backdrop[hidden] { display: none; }
+    #modal { background: #fffcf7; border-radius: 22px; padding: 20px; width: min(92vw, 400px); max-height: 86dvh; overflow: auto; box-shadow: 0 20px 70px #2c302d63; }
+    #modal h2 { margin: 0 0 14px; font-size: 21px; }
+    .cabinet { min-height: 180px; border: 10px solid #b17f53; border-radius: 8px; background: #dbb78a; position: relative; margin-bottom: 14px; overflow: hidden; }
+    .cabinet img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+    .cabinet .no-photo { padding: 18px; color: #5d4a33; line-height: 1.5; }
+    .cabinet .front-ill { position: absolute; inset: 0; } .cabinet .front-ill svg { width: 100%; height: 100%; display: block; }
+    .cabinet .arrow { position: absolute; transform: translate(-50%, -90%); color: #e75c2d; font-size: 38px; filter: drop-shadow(0 2px 2px #fff); animation: bob .75s ease-in-out infinite alternate; pointer-events: none; }
+    @keyframes bob { to { margin-top: 13px; } }
+    @media (prefers-reduced-motion: reduce) { .cabinet .arrow { animation: none; } }
+    .where { font-size: 17px; font-weight: 700; margin: 4px 0 10px; }
+    .mbtn { display: block; width: 100%; text-align: left; padding: 13px; background: #f1eee5; border: 0; border-radius: 12px; margin: 6px 0; font-size: 15px; color: #213d34; cursor: pointer; }
+    .mbtn.primary { background: #305543; color: #fff; font-weight: 700; text-align: center; }
+    .field { display: block; margin: 10px 0; }
+    .field span { display: block; font-size: 13px; color: #637269; margin-bottom: 5px; }
+    .field input, .field select { width: 100%; border: 1px solid #d9d2c4; border-radius: 10px; padding: 11px 12px; font-size: 16px; background: #fffdfa; color: #213d34; }
+    #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #254134; color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 20; max-width: 92vw; text-align: center; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <header><h1>약 지도</h1><button class="plain" id="settings-btn">설정 · 백업</button></header>
+    <p class="sub">집에서 약을 찾는 첫 화면</p>
+    <section id="star-banner" aria-label="가장 중요한 약"></section>
+    <div class="map-wrap" id="map-wrap">
+      <div class="map-inner" id="map-inner">
+        <img id="map-img" src="sample-map.png" alt="집 지도. 설정에서 내 집 평면도로 바꿀 수 있습니다.">
+        <div class="pins" id="pins"></div>
+      </div>
+      <button class="zoom-btn" id="zoom-btn" aria-label="지도 확대">확대</button>
+    </div>
+    <p class="place-hint" id="place-hint" hidden>약을 둘 위치를 지도에서 누르세요</p>
+    <p class="hint">지도를 확대해 방을 살펴보고 주황색 +를 눌러보세요.</p>
+    <button class="action" id="add-btn">＋ 약 추가</button>
+    <div class="results" id="results"></div>
+    <p class="notice">약 기록과 사진, 지도는 이 폰 안에만 저장됩니다. 설정 · 백업에서 백업 파일을 폰 밖에 보관하세요. </p>
+  </main>
+  <div id="modal-backdrop" hidden><div id="modal" role="dialog" aria-modal="true"></div></div>
+  <div id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
